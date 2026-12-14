@@ -16,11 +16,13 @@
           <span class="edition">ENGINE</span>
         </div>
         <div class="toolbar">
+          <button id="importButton" title="Import a glTF binary model">Import GLB</button>
           <button id="pauseButton" title="Pause simulation">Pause</button>
           <button id="resetButton" title="Reset camera">Reset</button>
           <button id="fullscreenButton" title="Enter fullscreen">Fullscreen</button>
         </div>
       </header>
+      <input id="modelInput" type="file" accept=".glb,model/gltf-binary" hidden />
 
       <aside class="panel left-panel">
         <div class="panel-heading">
@@ -33,6 +35,8 @@
       <main id="viewport">
         <canvas id="canvas"></canvas>
         <div class="viewport-label">PERSPECTIVE</div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        <div id="dropHint" class="drop-hint">Drop a .glb model to import</div>
         <div class="axis-gizmo" aria-hidden="true">
           <span class="axis-x">X</span>
           <span class="axis-y">Y</span>
@@ -61,6 +65,7 @@
         </div>
         <div class="detail-section">
           <h3>Render</h3>
+          <label class="toggle-row"><span>Bloom</span><input id="bloomToggle" type="checkbox" /></label>
           <label class="toggle-row"><span>Wireframe</span><input id="wireframeToggle" type="checkbox" /></label>
           <label class="range-row"><span>Pixel ratio</span><input id="pixelRatio" type="range" min="50" max="100" value="100" /></label>
         </div>

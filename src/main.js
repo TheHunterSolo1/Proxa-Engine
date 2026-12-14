@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import './style.css';
 
 const canvas = document.querySelector('#canvas');
@@ -20,8 +26,21 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#171b23');
 scene.fog = new THREE.Fog('#171b23', 28, 70);
 
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+const environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+scene.environment = environment.texture;
+pmremGenerator.dispose();
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, null));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.45, 0.35, 0.82);
+bloomPass.enabled = false;
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 150);
 camera.position.set(11, 8, 13);
+composer.passes[0].camera = camera;
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -76,6 +95,7 @@ function createLODObject(name, position, scale = 1) {
   lod.addLevel(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), material.clone()), 9);
   lod.addLevel(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), material.clone()), 18);
   lod.addLevel(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), material.clone()), 28);
+  lod.autoUpdate = lodEnabled;
   lod.children.forEach((level) => {
     level.castShadow = true;
     level.receiveShadow = true;
@@ -92,22 +112,25 @@ const buildingMaterial = new THREE.MeshStandardMaterial({
   roughness: 0.7,
   metalness: 0.08,
 });
+const buildingGeometry = new THREE.BoxGeometry(1.1, 1, 1.1);
+const structures = new THREE.InstancedMesh(buildingGeometry, buildingMaterial, 18);
+structures.name = 'Structures (18)';
+structures.castShadow = true;
+structures.receiveShadow = true;
+const buildingTransform = new THREE.Object3D();
 for (let i = 0; i < 18; i += 1) {
   const angle = (i / 18) * Math.PI * 2;
   const radius = 5 + (i % 3) * 2.2;
   const height = 1.2 + (i % 5) * 0.55;
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, height, 1.1),
-    buildingMaterial
-  );
-  mesh.position.set(Math.cos(angle) * radius, height / 2, Math.sin(angle) * radius);
-  mesh.rotation.y = angle;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.name = `Structure ${i + 1}`;
-  scene.add(mesh);
-  lodObjects.push(mesh);
+  buildingTransform.position.set(Math.cos(angle) * radius, height / 2, Math.sin(angle) * radius);
+  buildingTransform.rotation.set(0, angle, 0);
+  buildingTransform.scale.set(1, height, 1);
+  buildingTransform.updateMatrix();
+  structures.setMatrixAt(i, buildingTransform.matrix);
 }
+structures.instanceMatrix.needsUpdate = true;
+scene.add(structures);
+lodObjects.push(structures);
 
 function refreshOutliner() {
   const tree = document.querySelector('#sceneTree');
@@ -137,6 +160,7 @@ selectObject(scene.getObjectByName('Core Sphere'));
 function updateSize() {
   const rect = viewport.getBoundingClientRect();
   renderer.setSize(rect.width, rect.height, false);
+  composer.setSize(rect.width, rect.height);
   camera.aspect = rect.width / rect.height;
   camera.updateProjectionMatrix();
 }
@@ -179,7 +203,14 @@ document.querySelector('#shadowToggle').addEventListener('change', (event) => {
 
 document.querySelector('#lodToggle').addEventListener('change', (event) => {
   lodEnabled = event.target.checked;
+  lodObjects.forEach((object) => {
+    if (object.isLOD) object.autoUpdate = lodEnabled;
+  });
   document.querySelector('#lodStatus').textContent = lodEnabled ? 'LOD ON' : 'LOD OFF';
+});
+
+document.querySelector('#bloomToggle').addEventListener('change', (event) => {
+  bloomPass.enabled = event.target.checked;
 });
 
 document.querySelector('#wireframeToggle').addEventListener('change', (event) => {
@@ -224,6 +255,68 @@ document.querySelector('#addCubeButton').addEventListener('click', () => {
   selectObject(mesh);
 });
 
+const modelInput = document.querySelector('#modelInput');
+const toast = document.querySelector('#toast');
+let toastTimeout;
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('visible');
+  window.clearTimeout(toastTimeout);
+  toastTimeout = window.setTimeout(() => toast.classList.remove('visible'), 3200);
+}
+
+async function importGLB(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.glb')) {
+    showToast('Choose a binary glTF (.glb) file.');
+    return;
+  }
+  try {
+    const data = await file.arrayBuffer();
+    const gltf = await new GLTFLoader().parseAsync(data, '');
+    const model = gltf.scene;
+    model.name = file.name.replace(/\.glb$/i, '') || 'Imported Model';
+    const bounds = new THREE.Box3().setFromObject(model);
+    if (!bounds.isEmpty()) {
+      const center = bounds.getCenter(new THREE.Vector3());
+      model.position.set(-center.x, -bounds.min.y, -center.z);
+    }
+    model.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    scene.add(model);
+    lodObjects.push(model);
+    selectObject(model);
+    showToast(`Imported ${model.name}`);
+  } catch (error) {
+    console.error('Unable to import GLB model:', error);
+    showToast('Could not import this GLB. Check that the file is valid.');
+  } finally {
+    modelInput.value = '';
+  }
+}
+
+document.querySelector('#importButton').addEventListener('click', () => modelInput.click());
+modelInput.addEventListener('change', (event) => importGLB(event.target.files[0]));
+
+const dropHint = document.querySelector('#dropHint');
+viewport.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  dropHint.classList.add('visible');
+});
+viewport.addEventListener('dragleave', (event) => {
+  if (!viewport.contains(event.relatedTarget)) dropHint.classList.remove('visible');
+});
+viewport.addEventListener('drop', (event) => {
+  event.preventDefault();
+  dropHint.classList.remove('visible');
+  const file = [...event.dataTransfer.files].find((item) => item.name.toLowerCase().endsWith('.glb'));
+  if (file) importGLB(file);
+  else showToast('Drop a binary glTF (.glb) file to import.');
+});
+
 let elapsed = 0;
 let previousTime = performance.now();
 let frameCount = 0;
@@ -235,8 +328,7 @@ function animate(now) {
 
   if (!paused) {
     elapsed += delta;
-    lodObjects.forEach((object, index) => {
-      if (object.isLOD && lodEnabled) object.visible = true;
+    lodObjects.forEach((object) => {
       if (object.isMesh && object.name.startsWith('Cube') && lodEnabled) {
         object.rotation.y += delta * 0.25;
       }
@@ -249,10 +341,8 @@ function animate(now) {
   }
 
   controls.update();
-  lodObjects.forEach((object) => {
-    if (object.isLOD) object.visible = lodEnabled;
-  });
-  renderer.render(scene, camera);
+  if (bloomPass.enabled) composer.render();
+  else renderer.render(scene, camera);
 
   frameCount += 1;
   fpsElapsed += delta;

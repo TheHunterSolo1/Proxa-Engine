@@ -68,6 +68,20 @@ button, input { font: inherit; }
   position: absolute; top: 12px; left: 14px; color: #7f8798;
   font-size: 9px; letter-spacing: .12em; pointer-events: none;
 }
+.toast {
+  position: absolute; left: 50%; top: 16px; transform: translateX(-50%);
+  max-width: min(520px, 85%); padding: 8px 12px; border: 1px solid #3b4658;
+  border-radius: 5px; background: #111923eF; color: #d7e5ef;
+  font-size: 11px; opacity: 0; pointer-events: none; transition: opacity .16s ease;
+}
+.toast.visible { opacity: 1; }
+.drop-hint {
+  position: absolute; inset: 12px; display: grid; place-items: center;
+  border: 2px dashed #58cfbf; border-radius: 8px; background: #0c151dc9;
+  color: #c9fff7; font-size: 13px; letter-spacing: .04em;
+  opacity: 0; pointer-events: none; transition: opacity .12s ease;
+}
+.drop-hint.visible { opacity: 1; }
 .axis-gizmo {
   position: absolute; right: 20px; bottom: 18px; width: 58px; height: 58px;
   border: 1px solid #303646; border-radius: 50%; color: #fff;
