@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090b10" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2311141b'/%3E%3Cpath d='M17 13h30v38H17z' fill='none' stroke='%2372f7e5' stroke-width='4'/%3E%3Cpath d='M25 23h14v18H25z' fill='%2372f7e5'/%3E%3C/svg%3E" />
+    <title>Proxa Engine</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">P</span>
+          <span>PROXA</span>
+          <span class="edition">ENGINE</span>
+        </div>
+        <div class="toolbar">
+          <button id="pauseButton" title="Pause simulation">Pause</button>
+          <button id="resetButton" title="Reset camera">Reset</button>
+          <button id="fullscreenButton" title="Enter fullscreen">Fullscreen</button>
+        </div>
+      </header>
+
+      <aside class="panel left-panel">
+        <div class="panel-heading">
+          <span>OUTLINER</span>
+          <button id="addCubeButton" title="Add cube">+</button>
+        </div>
+        <div id="sceneTree" class="scene-tree"></div>
+      </aside>
+
+      <main id="viewport">
+        <canvas id="canvas"></canvas>
+        <div class="viewport-label">PERSPECTIVE</div>
+        <div class="axis-gizmo" aria-hidden="true">
+          <span class="axis-x">X</span>
+          <span class="axis-y">Y</span>
+          <span class="axis-z">Z</span>
+        </div>
+      </main>
+
+      <aside class="panel right-panel">
+        <div class="panel-heading"><span>DETAILS</span></div>
+        <div class="detail-section">
+          <h3 id="selectedName">Scene</h3>
+          <label>Transform</label>
+          <div class="transform-grid">
+            <span>X</span><input id="posX" type="number" step="0.1" value="0" />
+            <span>Y</span><input id="posY" type="number" step="0.1" value="0" />
+            <span>Z</span><input id="posZ" type="number" step="0.1" value="0" />
+          </div>
+          <label class="toggle-row">
+            <span>Cast shadows</span>
+            <input id="shadowToggle" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>LOD enabled</span>
+            <input id="lodToggle" type="checkbox" checked />
+          </label>
+        </div>
+        <div class="detail-section">
+          <h3>Render</h3>
+          <label class="toggle-row"><span>Wireframe</span><input id="wireframeToggle" type="checkbox" /></label>
+          <label class="range-row"><span>Pixel ratio</span><input id="pixelRatio" type="range" min="50" max="100" value="100" /></label>
+        </div>
+      </aside>
+
+      <footer class="statusbar">
+        <span id="fps">0 FPS</span>
+        <span id="drawCalls">0 DRAW CALLS</span>
+        <span id="triangles">0 TRIANGLES</span>
+        <span id="lodStatus">LOD ON</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
